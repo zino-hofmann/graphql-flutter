@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:typed_data';
 
 import 'package:gql_exec/gql_exec.dart';
@@ -315,9 +316,11 @@ class SocketClient {
         _connectionStateController.add(SocketConnectionState.handshake);
       } else {
         _connectionStateController.add(SocketConnectionState.connected);
-        print('Connected to websocket.');
+        developer.log('Connected to websocket.',
+            name: 'graphql.SocketClient', level: 500);
       }
-      print('Initialising connection');
+      developer.log('Initialising connection',
+          name: 'graphql.SocketClient', level: 500);
       _write(initOperation);
       if (protocol == GraphQLProtocol.graphqlTransportWs) {
         // wait for ack
@@ -378,7 +381,8 @@ class SocketClient {
     if (e != null) {
       print('There was an error causing connection lost: $e');
     }
-    print('Disconnected from websocket.');
+    developer.log('Disconnected from websocket.',
+        name: 'graphql.SocketClient', level: 500);
     _reconnectTimer?.cancel();
     _pingTimer?.cancel();
     _keepAliveSubscription?.cancel();
@@ -430,7 +434,8 @@ class SocketClient {
     // Make sure we do not attempt to reconnect when we close the socket
     // and onConnectionLost is called (as part of onDone)
     _wasDisposed = true;
-    print('Disposing socket client..');
+    developer.log('Disposing socket client..',
+        name: 'graphql.SocketClient', level: 500);
     _reconnectTimer?.cancel();
     _pingTimer?.cancel();
     _keepAliveSubscription?.cancel();
