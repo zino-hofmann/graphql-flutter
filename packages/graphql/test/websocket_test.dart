@@ -114,6 +114,19 @@ Future<void> main() async {
     });
   });
 
+  test('SocketClient does not print during connection and disposal',
+      overridePrint((log) async {
+    final client = getTestClient(wsUrl: wsUrl);
+    try {
+      await client.connectionState.firstWhere(
+        (state) => state == SocketConnectionState.connected,
+      );
+    } finally {
+      await client.dispose();
+    }
+    expect(log, isEmpty);
+  }));
+
   group('SocketClient without payload', () {
     late SocketClient socketClient;
     StreamController<dynamic> controller;
