@@ -369,31 +369,16 @@ void main() {
         () async {
       final fastServer = await HttpServer.bind('localhost', 0);
       final fastServerUrl = 'http://localhost:${fastServer.port}/graphql';
-      var requestCount = 0;
-
-      fastServer.listen((request) async {
-        requestCount++;
-        final currentRequest = requestCount;
-        // First request is slow, others are fast
-        if (currentRequest == 1) {
-          await Future<void>.delayed(Duration(seconds: 2));
-        }
-        request.response.statusCode = 200;
-        request.response.headers.contentType = ContentType.json;
-        request.response.write('{"data": {"request": "$currentRequest"}}');
-        await request.response.close();
-      });
+      final requests = StreamIterator(fastServer);
+      final link = CancellableHttpLink(fastServerUrl);
+      final client = GraphQLClient(
+        cache: GraphQLCache(),
+        link: link,
+      );
+      final token1 = CancellationToken();
 
       try {
-        final link = CancellableHttpLink(fastServerUrl);
-        final client = GraphQLClient(
-          cache: GraphQLCache(),
-          link: link,
-        );
-
-        final token1 = CancellationToken();
-
-        // Start first (slow) request
+        // Keep Q1 pending on the server before starting Q2.
         final future1 = client.query(
           QueryOptions(
             document: parseString('query Q1 { request }'),
@@ -401,47 +386,33 @@ void main() {
             cancellationToken: token1,
           ),
         );
+        expect(await requests.moveNext(), isTrue);
 
-        // Start second (fast) request
         final future2 = client.query(
           QueryOptions(
             document: parseString('query Q2 { request }'),
             fetchPolicy: FetchPolicy.networkOnly,
           ),
         );
+        expect(await requests.moveNext(), isTrue);
 
-        // Cancel first request
-        await Future<void>.delayed(Duration(milliseconds: 50));
+        // Both requests are in flight. Cancel Q1 and respond only to Q2.
         token1.cancel();
+        final response = requests.current.response;
+        response.headers.contentType = ContentType.json;
+        response.write('{"data": {"request": "Q2"}}');
+        await response.close();
 
-        // Second request should complete successfully
         final result2 = await future2;
         expect(result2.hasException, isFalse);
-        expect(result2.data?['request'], isNotNull);
+        expect(result2.data?['request'], 'Q2');
 
-        // First request should be cancelled
-        late QueryResult result1;
-        try {
-          result1 = await future1;
-        } catch (e) {
-          result1 = QueryResult(
-            options: QueryOptions(document: parseString('query { test }')),
-            source: QueryResultSource.network,
-          );
-          if (e is CancelledException) {
-            result1.exception = OperationException(linkException: e);
-          } else if (e is http.ClientException &&
-              e.message.contains('cancelled')) {
-            result1.exception = OperationException(
-              linkException: CancelledException('HTTP request was cancelled'),
-            );
-          }
-        }
-        expect(result1.hasException, isTrue);
-
+        final result1 = await future1;
+        expect(result1.exception?.linkException, isA<CancelledException>());
+      } finally {
         token1.dispose();
         await link.dispose();
-      } finally {
+        await requests.cancel();
         await fastServer.close(force: true);
       }
     });
