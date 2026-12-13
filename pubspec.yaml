@@ -1,0 +1,73 @@
+name: graphql_flutter_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.9.0
+
+workspace:
+  - packages/graphql
+  - packages/graphql/example
+  - packages/graphql_flutter
+  - packages/graphql_flutter/example
+
+dev_dependencies:
+  melos: ^8.11.0
+
+melos:
+  scripts:
+    flutter_analyze:
+      exec:
+        command: dart format --set-exit-if-changed . && flutter analyze . --fatal-infos
+        concurrency: 1
+      description: Run dart analyzer in a specific package.
+      packageFilters:
+        flutter: true
+        dependsOn: graphql
+
+    client_analyze:
+      exec:
+        command: dart format --set-exit-if-changed . && dart analyze . --fatal-infos
+        concurrency: 1
+      description: Run dart analyzer in a specific package.
+      packageFilters:
+        flutter: false
+
+    flutter_test:
+      description: Run tests in a specific package.
+      exec: flutter test
+      packageFilters:
+        flutter: true
+        dependsOn: graphql
+        dirExists: test
+      env:
+        MELOS_TEST: true
+
+    client_test:
+      description: Run tests in a specific package.
+      exec: dart pub get && dart pub run test
+      packageFilters:
+        flutter: false
+        dirExists: test
+      env:
+        MELOS_TEST: true
+
+    flutter_test_coverage:
+      description: Run tests in a specific package.
+      exec: flutter test --coverage
+      packageFilters:
+        flutter: true
+        dependsOn: graphql
+        dirExists: test
+      env:
+        MELOS_TEST: true
+
+    client_test_coverage:
+      description: Run tests in a specific package.
+      exec: dart run test --coverage="coverage" && dart run coverage:format_coverage --lcov --in=coverage --out=coverage.lcov --packages=$MELOS_ROOT_PATH/.dart_tool/package_config.json --report-on=lib
+      packageFilters:
+        flutter: false
+        dirExists: test
+      env:
+        MELOS_TEST: true
+
+    format: dart format -o write .
