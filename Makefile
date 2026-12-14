@@ -1,4 +1,4 @@
-CC=dart pub global run melos
+CC=melos
 #CC_TEST=spec
 CC_CHANGELOG=dart pub global run changelog_cmd
 
