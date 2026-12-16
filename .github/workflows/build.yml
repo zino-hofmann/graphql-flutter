@@ -19,8 +19,6 @@ jobs:
         with:
           channel: ${{matrix.channel}}
       - uses: bluefireteam/melos-action@v3
-        with:
-          melos-version: '8.11.0'
       - name: Code formatting check
         run: make ci_fmt_client
       - name: Code formatting check (flutter)
