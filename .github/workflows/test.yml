@@ -14,8 +14,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - name: Install dependencies
-        run: make dep
+      - uses: bluefireteam/melos-action@v3
       - name: Tests (dart)
         run: make ci_check_client
       - name: Tests (flutter)

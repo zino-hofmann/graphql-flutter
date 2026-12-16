@@ -1,11 +1,11 @@
-CC=dart pub global run melos
+CC=melos
 #CC_TEST=spec
 CC_CHANGELOG=dart pub global run changelog_cmd
 
 default: analyze check
 
 dep:
-	dart pub global activate melos 2.9.0;
+	dart pub global activate melos ^8.11.0;
 	dart pub global activate changelog_cmd;
 	$(CC) bootstrap
 
